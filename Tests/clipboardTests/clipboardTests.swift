@@ -2,31 +2,51 @@ import XCTest
 import class Foundation.Bundle
 
 final class clipboardTests: XCTestCase {
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct
-        // results.
 
-        // Some of the APIs that we use below are available in macOS 10.13 and above.
-        guard #available(macOS 10.13, *) else {
-            return
-        }
-
-        let fooBinary = productsDirectory.appendingPathComponent("clipboard")
+    /// Runs the clipboard binary with the given arguments and returns
+    /// the exit status together with the merged stdout/stderr output.
+    private func runClipboard(arguments: [String] = []) throws -> (status: Int32, output: String) {
+        let binary = productsDirectory.appendingPathComponent("clipboard")
 
         let process = Process()
-        process.executableURL = fooBinary
+        process.executableURL = binary
+        process.arguments = arguments
 
         let pipe = Pipe()
         process.standardOutput = pipe
+        process.standardError = pipe
 
         try process.run()
         process.waitUntilExit()
 
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        let output = String(data: data, encoding: .utf8)
+        let output = String(data: data, encoding: .utf8) ?? ""
+        return (process.terminationStatus, output)
+    }
 
-        XCTAssertEqual(output, "Hello, world!\n")
+    func testShortHelpPrintsUsageAndExitsZero() throws {
+        let result = try runClipboard(arguments: ["-h"])
+        XCTAssertEqual(result.status, 0)
+        XCTAssertTrue(result.output.contains("--out"), "help output should document the --out option")
+        XCTAssertTrue(result.output.contains("--help"), "help output should document the --help option")
+    }
+
+    func testLongHelpPrintsUsageAndExitsZero() throws {
+        let result = try runClipboard(arguments: ["--help"])
+        XCTAssertEqual(result.status, 0)
+        XCTAssertTrue(result.output.contains("--out"))
+    }
+
+    func testUnknownOptionExitsNonZero() throws {
+        let result = try runClipboard(arguments: ["--not-a-real-option"])
+        XCTAssertNotEqual(result.status, 0)
+    }
+
+    func testInvalidOutputDirectoryExitsNonZero() throws {
+        // Pointing -o at a path whose parent is not a directory must fail,
+        // regardless of the current clipboard content.
+        let result = try runClipboard(arguments: ["-o", "/nonexistent-folder-xyz/clipboard.png"])
+        XCTAssertNotEqual(result.status, 0)
     }
 
     /// Returns path to the built products directory.
@@ -42,6 +62,9 @@ final class clipboardTests: XCTestCase {
     }
 
     static var allTests = [
-        ("testExample", testExample),
+        ("testShortHelpPrintsUsageAndExitsZero", testShortHelpPrintsUsageAndExitsZero),
+        ("testLongHelpPrintsUsageAndExitsZero", testLongHelpPrintsUsageAndExitsZero),
+        ("testUnknownOptionExitsNonZero", testUnknownOptionExitsNonZero),
+        ("testInvalidOutputDirectoryExitsNonZero", testInvalidOutputDirectoryExitsNonZero),
     ]
 }

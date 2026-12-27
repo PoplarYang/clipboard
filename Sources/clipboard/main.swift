@@ -28,10 +28,10 @@ class SaveManager{
 
         do {
             try cli.parse()
-            
-            if help.wasSet && !filePath.wasSet {
+
+            if help.wasSet {
                 cli.printUsage()
-                exit(-1)
+                exit(0)
             }
             return filePath.value ?? "./clipboard.png"
         } catch {
@@ -44,27 +44,6 @@ class SaveManager{
     @available(OSX 10.13, *)
     func saveFile(filePath: String){
         let pasteboard = NSPasteboard.general
-        // .fileURL
-//        if let data = pasteboard.data(forType: .fileURL){
-//            guard let fileUri = NSString(data: data , encoding: String.Encoding.utf8.rawValue) else{
-//                print("Cilpboard has file, but it can't be converted by system.");
-//                return
-//            }
-//
-//            guard let url = URL(string: fileUri as String) else{
-//                print("Convert URL failed.")
-//                return
-//            }
-//            print("File Type: \(url)")
-//
-//            guard let contentData = try? Data(contentsOf: url) else{
-//                print("Read file failed, maybe not be permiteted.")
-//                return
-//            }
-//            print("Content Count: \(contentData.count)")
-//            process
-//            return
-//        }
 
         // Image PNG
         if let data = pasteboard.data(forType: .png){
@@ -89,14 +68,6 @@ class SaveManager{
             print("Content Count: \(data.count)")
             return
         }
-
-        // File Content Type
-//        if let data = pasteboard.data(forType: .fileContents){
-//            print("File Type: Content")
-//            print("Content Count: \(data.count)")
-//            process
-//            return
-//        }
 
         print("File Type: not png")
         cli.printUsage()
